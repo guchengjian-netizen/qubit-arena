@@ -14,14 +14,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!parsed.success) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "报名信息格式不正确" } }, { status: 400 });
   const competition = await db.competition.findUnique({ where: { id }, include: { stages: true } });
   if (!competition || ![CompetitionStatus.PUBLISHED, CompetitionStatus.REGISTRATION_OPEN].includes(competition.status)) return NextResponse.json({ error: { code: "NOT_FOUND", message: "赛事暂不可报名" } }, { status: 404 });
-  if (!competition.stages.some(s => s.type === "registration")) return NextResponse.json({ error: { code: "INVALID_STATE_TRANSITION", message: "赛事未开放报名" } }, { status: 422 });
+  const now = new Date();
+  const registrationStage = competition.stages.find(s => s.type === "registration");
+  if (!registrationStage || (registrationStage.startsAt && now < registrationStage.startsAt) || (registrationStage.endsAt && now > registrationStage.endsAt)) return NextResponse.json({ error: { code: "INVALID_STATE_TRANSITION", message: "当前不在报名时间内" } }, { status: 422 });
 
   let userSubject: string | null = userId;
   let teamSubject: string | null = null;
   if (parsed.data.teamId) {
     if (competition.participationMode === ParticipationMode.INDIVIDUAL) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "本赛事仅支持个人参赛" } }, { status: 400 });
-    const team = await db.team.findUnique({ where: { id: parsed.data.teamId }, include: { members: { where: { userId } } } });
-    if (!team || team.competitionId !== id || team.status !== "ACTIVE" || !team.members.some(m => m.role === TeamMemberRole.CAPTAIN)) return NextResponse.json({ error: { code: "FORBIDDEN", message: "仅本赛事队长可提交队伍报名" } }, { status: 403 });
+    const team = await db.team.findUnique({ where: { id: parsed.data.teamId }, include: { members: { where: { teamId: parsed.data.teamId } } } });
+    if (!team || team.competitionId !== id || team.status !== "ACTIVE" || team.captainUserId !== userId) return NextResponse.json({ error: { code: "FORBIDDEN", message: "仅本赛事队长可提交队伍报名" } }, { status: 403 });
+    if (team.members.length < competition.teamMinSize || team.members.length > competition.teamMaxSize) return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "队伍人数不符合赛事要求" } }, { status: 400 });
     userSubject = null; teamSubject = team.id;
   } else if (competition.participationMode === ParticipationMode.TEAM) {
     return NextResponse.json({ error: { code: "VALIDATION_ERROR", message: "本赛事需以队伍报名" } }, { status: 400 });
