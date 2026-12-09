@@ -12,13 +12,13 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   const parsed=schema.safeParse(await request.json().catch(()=>null));
   if(!parsed.success)return NextResponse.json({error:{code:"VALIDATION_ERROR",message:"队伍名称需为 2–80 个字符"}},{status:400});
   const competition=await db.competition.findUnique({where:{id}});
-  if(!competition||![CompetitionStatus.PUBLISHED,CompetitionStatus.REGISTRATION_OPEN].includes(competition.status))return NextResponse.json({error:{code:"NOT_FOUND",message:"赛事暂不可组队"}},{status:404});
+  if(!competition||(competition.status!==CompetitionStatus.PUBLISHED&&competition.status!==CompetitionStatus.REGISTRATION_OPEN))return NextResponse.json({error:{code:"NOT_FOUND",message:"赛事暂不可组队"}},{status:404});
   if(competition.participationMode===ParticipationMode.INDIVIDUAL)return NextResponse.json({error:{code:"VALIDATION_ERROR",message:"该赛事仅支持个人参赛"}},{status:400});
   try {
     const team=await db.$transaction(async tx=>{
       const existing=await tx.teamMember.findUnique({where:{competitionId_userId:{competitionId:id,userId}}});
       if(existing)throw new Error("ALREADY_IN_TEAM");
-      return tx.team.create({data:{competitionId:id,name:parsed.data.name,normalizedName:parsed.data.name.normalize("NFKC").trim().toLowerCase(),captainUserId:userId,members:{create:{competitionId:id,userId,role:TeamMemberRole.CAPTAIN}}},select:{id:true,name:true,competitionId:true,createdAt:true}});
+      return tx.team.create({data:{competitionId:id,name:parsed.data.name,normalizedName:parsed.data.name.normalize("NFKC").trim().toLowerCase(),captainUserId:userId,members:{create:{userId,role:TeamMemberRole.CAPTAIN}}},select:{id:true,name:true,competitionId:true,createdAt:true}});
     });
     return NextResponse.json({data:team},{status:201});
   } catch(error) {
