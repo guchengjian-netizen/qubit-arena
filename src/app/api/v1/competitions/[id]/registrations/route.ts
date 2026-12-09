@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { currentUserId } from "@/lib/auth";
 import { CompetitionStatus, ParticipationMode, RegistrationStatus, TeamMemberRole } from "@prisma/client";
@@ -39,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         const count = await tx.registration.count({ where: { competitionId: id, status: { in: [RegistrationStatus.SUBMITTED, RegistrationStatus.APPROVED] } } });
         if (count >= competition.registrationCapacity) throw new Error("CAPACITY_REACHED");
       }
-      return tx.registration.create({ data: { competitionId: id, userId: userSubject, teamId: teamSubject, answers: parsed.data.answers, status: competition.registrationReviewRequired ? RegistrationStatus.SUBMITTED : RegistrationStatus.APPROVED } });
+      return tx.registration.create({ data: { competitionId: id, userId: userSubject, teamId: teamSubject, answers: parsed.data.answers as Prisma.InputJsonValue, status: competition.registrationReviewRequired ? RegistrationStatus.SUBMITTED : RegistrationStatus.APPROVED } });
     });
     return NextResponse.json({ data: registration }, { status: 201 });
   } catch (error) {
