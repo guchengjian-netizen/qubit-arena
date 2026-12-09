@@ -29,6 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   try {
     const registration = await db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Competition" WHERE "id" = ${id} FOR UPDATE`;
       if (competition.registrationCapacity !== null) {
         const count = await tx.registration.count({ where: { competitionId: id, status: { in: [RegistrationStatus.SUBMITTED, RegistrationStatus.APPROVED] } } });
         if (count >= competition.registrationCapacity) throw new Error("CAPACITY_REACHED");
