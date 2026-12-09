@@ -16,9 +16,11 @@ export async function POST(_request:Request,{params}:{params:Promise<{token:stri
       if(invitation.team.status!==TeamStatus.ACTIVE)throw new Error("TEAM_CLOSED");
       const user=await tx.user.findUnique({where:{id:userId},select:{email:true}});
       if(invitation.inviteeEmail&&invitation.inviteeEmail.toLowerCase()!==user?.email.toLowerCase())throw new Error("WRONG_INVITEE");
-      if(invitation.team.members.length>=invitation.team.competition.teamMaxSize)throw new Error("TEAM_FULL");
+      const claimed=await tx.teamInvitation.updateMany({where:{id:invitation.id,status:InvitationStatus.PENDING,expiresAt:{gt:new Date()}},data:{status:InvitationStatus.ACCEPTED}});
+      if(!claimed.count)throw new Error("INVITATION_EXPIRED");
+      const members=await tx.teamMember.count({where:{teamId:invitation.teamId}});
+      if(members>=invitation.team.competition.teamMaxSize)throw new Error("TEAM_FULL");
       await tx.teamMember.create({data:{teamId:invitation.teamId,competitionId:invitation.team.competitionId,userId,role:TeamMemberRole.MEMBER}});
-      await tx.teamInvitation.update({where:{id:invitation.id},data:{status:InvitationStatus.ACCEPTED}});
       return {id:invitation.team.id,name:invitation.team.name,competitionId:invitation.team.competitionId};
     });
     return NextResponse.json({data:team});
