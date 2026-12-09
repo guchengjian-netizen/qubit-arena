@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CompetitionStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  IN_PROGRESS
+  JUDGING
+  COMPLETED
+  CANCELLED
+  ARCHIVED
+}
+
+enum CompetitionVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  OPERATOR
+  JUDGE
+  REVIEWER
+}
+
+model User {
+  id           String                   @id @default(cuid())
+  email        String                   @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  competitions Competition[]            @relation("CompetitionOwner")
+  memberships  CompetitionMembership[]
+}
+
+model Competition {
+  id          String                  @id @default(cuid())
+  slug        String                  @unique
+  title       String
+  summary     String                  @default("")
+  description String                  @default("")
+  timezone    String                  @default("Asia/Shanghai")
+  status      CompetitionStatus       @default(DRAFT)
+  visibility  CompetitionVisibility   @default(PUBLIC)
+  ownerId     String
+  owner       User                    @relation("CompetitionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  stages      CompetitionStage[]
+  memberships CompetitionMembership[]
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  publishedAt DateTime?
+  @@index([status, visibility, createdAt])
+}
+
+model CompetitionMembership {
+  id            String        @id @default(cuid())
+  competitionId String
+  userId        String
+  role          MembershipRole
+  createdAt     DateTime      @default(now())
+  competition   Competition   @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([competitionId, userId])
+}
+
+model CompetitionStage {
+  id            String      @id @default(cuid())
+  competitionId String
+  name          String
+  type          String
+  description   String      @default("")
+  sortOrder     Int
+  startsAt      DateTime?
+  endsAt        DateTime?
+  config        Json        @default("{}")
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  @@unique([competitionId, sortOrder])
+  @@index([competitionId, startsAt])
+}
