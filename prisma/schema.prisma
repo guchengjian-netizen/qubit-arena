@@ -17,13 +17,51 @@ enum CompetitionStatus {
   CANCELLED
   ARCHIVED
 }
-enum CompetitionVisibility { PUBLIC UNLISTED PRIVATE }
-enum MembershipRole { OWNER ADMIN OPERATOR JUDGE REVIEWER }
-enum ParticipationMode { INDIVIDUAL TEAM BOTH }
-enum RegistrationStatus { SUBMITTED APPROVED REJECTED WITHDRAWN }
-enum TeamStatus { ACTIVE DISBANDED }
-enum TeamMemberRole { CAPTAIN MEMBER }
-enum InvitationStatus { PENDING ACCEPTED DECLINED REVOKED EXPIRED }
+
+enum CompetitionVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  OPERATOR
+  JUDGE
+  REVIEWER
+}
+
+enum ParticipationMode {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum RegistrationStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum TeamStatus {
+  ACTIVE
+  DISBANDED
+}
+
+enum TeamMemberRole {
+  CAPTAIN
+  MEMBER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+  EXPIRED
+}
 
 model User {
   id              String                   @id @default(cuid())
