@@ -32,33 +32,74 @@ enum MembershipRole {
   REVIEWER
 }
 
+enum ParticipationMode {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum RegistrationStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum TeamStatus {
+  ACTIVE
+  DISBANDED
+}
+
+enum TeamMemberRole {
+  CAPTAIN
+  MEMBER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+  EXPIRED
+}
+
 model User {
-  id           String                   @id @default(cuid())
-  email        String                   @unique
-  passwordHash String
-  displayName  String
-  createdAt    DateTime                 @default(now())
-  updatedAt    DateTime                 @updatedAt
-  competitions Competition[]            @relation("CompetitionOwner")
-  memberships  CompetitionMembership[]
+  id             String                   @id @default(cuid())
+  email          String                   @unique
+  passwordHash   String
+  displayName    String
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  competitions   Competition[]            @relation("CompetitionOwner")
+  memberships    CompetitionMembership[]
+  teamMemberships TeamMember[]
+  captainedTeams Team[]                   @relation("TeamCaptain")
+  registrations Registration[]
 }
 
 model Competition {
-  id          String                  @id @default(cuid())
-  slug        String                  @unique
-  title       String
-  summary     String                  @default("")
-  description String                  @default("")
-  timezone    String                  @default("Asia/Shanghai")
-  status      CompetitionStatus       @default(DRAFT)
-  visibility  CompetitionVisibility   @default(PUBLIC)
-  ownerId     String
-  owner       User                    @relation("CompetitionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  stages      CompetitionStage[]
-  memberships CompetitionMembership[]
-  createdAt   DateTime                @default(now())
-  updatedAt   DateTime                @updatedAt
-  publishedAt DateTime?
+  id                       String                  @id @default(cuid())
+  slug                     String                  @unique
+  title                    String
+  summary                  String                  @default("")
+  description              String                  @default("")
+  timezone                 String                  @default("Asia/Shanghai")
+  status                   CompetitionStatus       @default(DRAFT)
+  visibility               CompetitionVisibility   @default(PUBLIC)
+  ownerId                  String
+  participationMode        ParticipationMode       @default(BOTH)
+  teamMinSize              Int                     @default(1)
+  teamMaxSize              Int                     @default(5)
+  registrationCapacity     Int?
+  registrationReviewRequired Boolean               @default(false)
+  owner                    User                    @relation("CompetitionOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  stages                   CompetitionStage[]
+  memberships              CompetitionMembership[]
+  teams                    Team[]
+  registrations            Registration[]
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+  publishedAt              DateTime?
   @@index([status, visibility, createdAt])
 }
 
@@ -86,4 +127,64 @@ model CompetitionStage {
   competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   @@unique([competitionId, sortOrder])
   @@index([competitionId, startsAt])
+}
+
+model Team {
+  id             String            @id @default(cuid())
+  competitionId  String
+  name           String
+  normalizedName String
+  captainUserId  String
+  status         TeamStatus        @default(ACTIVE)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  competition    Competition       @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  captain        User              @relation("TeamCaptain", fields: [captainUserId], references: [id], onDelete: Restrict)
+  members        TeamMember[]
+  invitations    TeamInvitation[]
+  registrations  Registration[]
+  @@unique([competitionId, normalizedName])
+  @@index([competitionId, status])
+}
+
+model TeamMember {
+  id            String        @id @default(cuid())
+  teamId        String
+  competitionId String
+  userId        String
+  role          TeamMemberRole @default(MEMBER)
+  joinedAt      DateTime      @default(now())
+  team          Team          @relation(fields: [teamId, competitionId], references: [id, competitionId], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([teamId, userId])
+  @@unique([competitionId, userId])
+  @@index([teamId, role])
+}
+
+model TeamInvitation {
+  id           String           @id @default(cuid())
+  teamId       String
+  tokenHash    String           @unique
+  inviteeEmail String?
+  status       InvitationStatus @default(PENDING)
+  expiresAt    DateTime
+  createdAt    DateTime         @default(now())
+  team         Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  @@index([teamId, status])
+  @@index([inviteeEmail, status])
+}
+
+model Registration {
+  id            String             @id @default(cuid())
+  competitionId String
+  userId        String?
+  teamId        String?
+  status        RegistrationStatus @default(SUBMITTED)
+  answers       Json               @default("{}")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  competition   Competition        @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team          Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  @@index([competitionId, status])
 }
