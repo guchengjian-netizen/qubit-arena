@@ -16,3 +16,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/qubit_arena
       - run: npm run typecheck
+      - run: npm run build
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/qubit_arena
+          AUTH_SECRET: ci-only-secret-do-not-use-in-production-1234567890
