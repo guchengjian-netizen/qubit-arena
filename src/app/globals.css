@@ -1,5 +1,14 @@
 * { box-sizing: border-box; }
 :root { color-scheme: light; --ink: #17223b; --muted: #68738a; --line: #e5eaf2; --blue: #315efb; --mint: #c8f5e7; --paper: #f7f9fc; }
-body { margin: 0; color: var(--ink); background: var(--paper); font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif; }
+:lang(en) {
+  --font-heading: "SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+:lang(zh-CN) {
+  --font-heading: "SF Pro SC", "SF Pro Display", "SF Pro Icons", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body: "SF Pro SC", "SF Pro Text", "SF Pro Icons", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--font-body); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
