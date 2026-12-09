@@ -7,17 +7,67 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum CompetitionStatus { DRAFT PUBLISHED REGISTRATION_OPEN IN_PROGRESS JUDGING COMPLETED CANCELLED ARCHIVED }
-enum CompetitionVisibility { PUBLIC UNLISTED PRIVATE }
-enum MembershipRole { OWNER ADMIN OPERATOR JUDGE REVIEWER }
-enum ParticipationMode { INDIVIDUAL TEAM BOTH }
-enum RegistrationStatus { SUBMITTED APPROVED REJECTED WITHDRAWN }
-enum TeamStatus { ACTIVE DISBANDED }
-enum TeamMemberRole { CAPTAIN MEMBER }
-enum InvitationStatus { PENDING ACCEPTED DECLINED REVOKED EXPIRED }
-enum SubmissionStatus { DRAFT SUBMITTED WITHDRAWN }
-enum AssignmentStatus { ASSIGNED COMPLETED }
-enum ReviewStatus { DRAFT SUBMITTED }
+enum CompetitionStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  IN_PROGRESS
+  JUDGING
+  COMPLETED
+  CANCELLED
+  ARCHIVED
+}
+enum CompetitionVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+enum MembershipRole {
+  OWNER
+  ADMIN
+  OPERATOR
+  JUDGE
+  REVIEWER
+}
+enum ParticipationMode {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+enum RegistrationStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+enum TeamStatus {
+  ACTIVE
+  DISBANDED
+}
+enum TeamMemberRole {
+  CAPTAIN
+  MEMBER
+}
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  REVOKED
+  EXPIRED
+}
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  WITHDRAWN
+}
+enum AssignmentStatus {
+  ASSIGNED
+  COMPLETED
+}
+enum ReviewStatus {
+  DRAFT
+  SUBMITTED
+}
 
 model User {
   id              String                   @id @default(cuid())
