@@ -17,13 +17,11 @@ enum CompetitionStatus {
   CANCELLED
   ARCHIVED
 }
-
 enum CompetitionVisibility {
   PUBLIC
   UNLISTED
   PRIVATE
 }
-
 enum MembershipRole {
   OWNER
   ADMIN
@@ -31,36 +29,44 @@ enum MembershipRole {
   JUDGE
   REVIEWER
 }
-
 enum ParticipationMode {
   INDIVIDUAL
   TEAM
   BOTH
 }
-
 enum RegistrationStatus {
   SUBMITTED
   APPROVED
   REJECTED
   WITHDRAWN
 }
-
 enum TeamStatus {
   ACTIVE
   DISBANDED
 }
-
 enum TeamMemberRole {
   CAPTAIN
   MEMBER
 }
-
 enum InvitationStatus {
   PENDING
   ACCEPTED
   DECLINED
   REVOKED
   EXPIRED
+}
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  WITHDRAWN
+}
+enum AssignmentStatus {
+  ASSIGNED
+  COMPLETED
+}
+enum ReviewStatus {
+  DRAFT
+  SUBMITTED
 }
 
 model User {
@@ -75,6 +81,9 @@ model User {
   teamMemberships TeamMember[]
   captainedTeams  Team[]                   @relation("TeamCaptain")
   registrations   Registration[]
+  submissions     Submission[]             @relation("IndividualSubmission")
+  judgeAssignments JudgeAssignment[]
+  reviews         Review[]
 }
 
 model Competition {
@@ -97,6 +106,8 @@ model Competition {
   memberships                CompetitionMembership[]
   teams                      Team[]
   registrations              Registration[]
+  submissions                Submission[]
+  rubrics                    JudgingRubric[]
   createdAt                  DateTime                @default(now())
   updatedAt                  DateTime                @updatedAt
   publishedAt                DateTime?
@@ -125,6 +136,7 @@ model CompetitionStage {
   endsAt        DateTime?
   config        Json        @default("{}")
   competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  submissions   Submission[]
   @@unique([competitionId, sortOrder])
   @@index([competitionId, startsAt])
 }
@@ -143,6 +155,7 @@ model Team {
   members        TeamMember[]
   invitations    TeamInvitation[]
   registrations  Registration[]
+  submissions    Submission[]
   @@unique([id, competitionId])
   @@unique([competitionId, normalizedName])
   @@index([competitionId, status])
@@ -188,4 +201,93 @@ model Registration {
   user          User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   team          Team?              @relation(fields: [teamId, competitionId], references: [id, competitionId], onDelete: Cascade)
   @@index([competitionId, status])
+}
+
+model Submission {
+  id              String           @id @default(cuid())
+  competitionId   String
+  stageId         String
+  teamId          String?
+  participantUserId String?
+  title           String
+  summary         String           @default("")
+  content         String           @default("")
+  status          SubmissionStatus @default(DRAFT)
+  version         Int              @default(1)
+  submittedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  competition     Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  stage           CompetitionStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  team            Team?            @relation(fields: [teamId, competitionId], references: [id, competitionId], onDelete: Cascade)
+  participant     User?            @relation("IndividualSubmission", fields: [participantUserId], references: [id], onDelete: Cascade)
+  assignments     JudgeAssignment[]
+  @@index([competitionId, status])
+  @@unique([stageId, teamId])
+  @@unique([stageId, participantUserId])
+}
+
+model JudgingRubric {
+  id            String              @id @default(cuid())
+  competitionId String
+  version       Int                 @default(1)
+  name          String
+  isPublished   Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  competition   Competition         @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  criteria      RubricCriterion[]
+  assignments   JudgeAssignment[]
+  @@unique([competitionId, version])
+}
+
+model RubricCriterion {
+  id          String        @id @default(cuid())
+  rubricId    String
+  name        String
+  description String        @default("")
+  maxScore    Int
+  sortOrder   Int
+  rubric      JudgingRubric @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  scores      ReviewScore[]
+  @@unique([rubricId, sortOrder])
+}
+
+model JudgeAssignment {
+  id           String           @id @default(cuid())
+  submissionId String
+  judgeUserId  String
+  rubricId     String
+  status       AssignmentStatus @default(ASSIGNED)
+  createdAt    DateTime         @default(now())
+  submission   Submission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  judge        User             @relation(fields: [judgeUserId], references: [id], onDelete: Cascade)
+  rubric       JudgingRubric    @relation(fields: [rubricId], references: [id], onDelete: Restrict)
+  review       Review?
+  @@unique([submissionId, judgeUserId])
+  @@index([judgeUserId, status])
+}
+
+model Review {
+  id           String        @id @default(cuid())
+  assignmentId String        @unique
+  judgeUserId  String
+  status       ReviewStatus  @default(DRAFT)
+  comments     String        @default("")
+  submittedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  assignment   JudgeAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  judge        User          @relation(fields: [judgeUserId], references: [id], onDelete: Cascade)
+  scores       ReviewScore[]
+}
+
+model ReviewScore {
+  id          String         @id @default(cuid())
+  reviewId    String
+  criterionId String
+  score       Int
+  comment     String         @default("")
+  review      Review         @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  criterion   RubricCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  @@unique([reviewId, criterionId])
 }
