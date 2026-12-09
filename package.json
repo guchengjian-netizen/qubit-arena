@@ -27,5 +27,10 @@
     "prisma": "^6.19.0",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6",
+    "postcss": "^8.5.23"
   }
 }
