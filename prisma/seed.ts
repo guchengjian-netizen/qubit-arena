@@ -4,10 +4,18 @@ import bcrypt from "bcryptjs";
 const db = new PrismaClient();
 
 async function main() {
-  const passwordHash = await bcrypt.hash("DemoPassword123!", 12);
+  if (process.env.SEED_DEMO !== "true") {
+    console.log("Demo seed skipped; set SEED_DEMO=true to enable.");
+    return;
+  }
+  const password = process.env.SEED_DEMO_PASSWORD;
+  if (!password || password.length < 16) {
+    throw new Error("SEED_DEMO_PASSWORD must be at least 16 characters.");
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
   const owner = await db.user.upsert({
     where: { email: "organizer@qubitarena.local" },
-    update: {},
+    update: { passwordHash },
     create: { email: "organizer@qubitarena.local", displayName: "Qubit Arena 团队", passwordHash },
   });
   const competition = await db.competition.upsert({
